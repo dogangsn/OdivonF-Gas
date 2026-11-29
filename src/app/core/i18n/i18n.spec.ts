@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { AUTH_MESSAGES } from './auth-messages';
 import { I18nStore } from './i18n';
 
 describe('I18nStore', () => {
@@ -24,5 +25,11 @@ describe('I18nStore', () => {
     store.setLanguage('tr');
     expect(document.documentElement.dir).toBe('ltr');
     expect(document.documentElement.classList.contains('rtl')).toBe(false);
+  });
+  it('translates every sign-in screen string in every language', () => {
+    const keys = Object.keys(AUTH_MESSAGES.tr);
+    for (const [lang, dict] of Object.entries(AUTH_MESSAGES)) {
+      expect(Object.keys(dict).sort(), lang).toEqual([...keys].sort());
+    }
   });
 });

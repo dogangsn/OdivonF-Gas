@@ -1,13 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth-store';
+import { I18nStore, TranslatePipe } from '../../core/i18n/i18n';
+import { AuthShell } from './auth-shell';
 
 @Component({
   selector: 'app-verify-email-page',
+  imports: [TranslatePipe, AuthShell],
   template: `
-    <main class="grid min-h-screen place-items-center bg-slate-50 p-5 dark:bg-[#0b1120]">
+    <app-auth-shell>
       <section
-        class="odv-card w-full max-w-lg p-7 text-center sm:p-10"
+        class="w-full rounded-3xl border border-slate-200/80 bg-white p-7 text-center shadow-2xl shadow-indigo-950/10 sm:p-10 dark:border-slate-800 dark:bg-slate-900"
         aria-labelledby="verify-title"
       >
         <span
@@ -15,11 +18,11 @@ import { AuthStore } from '../../core/auth/auth-store';
           ><span class="material-symbols-rounded !text-3xl">mark_email_unread</span></span
         >
         <h1 id="verify-title" class="mb-3 mt-6 text-3xl font-black">
-          E-posta adresinizi doğrulayın
+          {{ 'auth.verify.title' | t }}
         </h1>
         <p class="mx-auto max-w-md text-sm leading-6 text-slate-500">
-          <strong>{{ auth.session()?.email }}</strong> adresine gönderilen bağlantıyı açın. Bu
-          kontrol tenant verilerinizi ve denetim kayıtlarınızı korur.
+          <strong class="block text-slate-900 dark:text-white">{{ auth.session()?.email }}</strong>
+          {{ 'auth.verify.desc' | t }}
         </p>
         @if (message()) {
           <div
@@ -39,7 +42,7 @@ import { AuthStore } from '../../core/auth/auth-store';
         }
         <div class="mt-7 grid gap-3 sm:grid-cols-2">
           <button type="button" class="odv-btn-primary" [disabled]="busy()" (click)="check()">
-            <span class="material-symbols-rounded">refresh</span>Doğrulamayı kontrol et
+            <span class="material-symbols-rounded">refresh</span>{{ 'auth.verify.check' | t }}
           </button>
           <button
             type="button"
@@ -47,7 +50,7 @@ import { AuthStore } from '../../core/auth/auth-store';
             [disabled]="busy() || cooldown() > 0"
             (click)="resend()"
           >
-            {{ cooldown() > 0 ? cooldown() + ' sn sonra gönder' : 'E-postayı yeniden gönder' }}
+            {{ cooldown() > 0 ? resendIn() : ('auth.verify.resend' | t) }}
           </button>
         </div>
         <button
@@ -55,10 +58,10 @@ import { AuthStore } from '../../core/auth/auth-store';
           class="mt-6 text-xs font-bold text-slate-500 hover:text-rose-600"
           (click)="logout()"
         >
-          Farklı hesapla giriş yap
+          {{ 'auth.verify.other' | t }}
         </button>
       </section>
-    </main>
+    </app-auth-shell>
   `,
 })
 export class VerifyEmailPage {
@@ -68,18 +71,19 @@ export class VerifyEmailPage {
   readonly error = signal('');
   readonly cooldown = signal(0);
   private readonly router = inject(Router);
+  private readonly i18n = inject(I18nStore);
+  resendIn(): string {
+    return this.i18n.t('auth.verify.resendIn').replace('{n}', String(this.cooldown()));
+  }
   private timer?: ReturnType<typeof setInterval>;
   async check(): Promise<void> {
     this.busy.set(true);
     this.error.set('');
     try {
       if (await this.auth.refreshVerification()) await this.router.navigateByUrl('/overview');
-      else
-        this.message.set(
-          'Doğrulama henüz görünmüyor. Bağlantıyı açtıktan sonra tekrar kontrol edin.',
-        );
+      else this.message.set(this.i18n.t('auth.verify.notYet'));
     } catch {
-      this.error.set('Doğrulama durumu alınamadı. Tekrar deneyin.');
+      this.error.set(this.i18n.t('auth.verify.checkError'));
     } finally {
       this.busy.set(false);
     }
@@ -89,14 +93,14 @@ export class VerifyEmailPage {
     this.error.set('');
     try {
       await this.auth.resendVerification();
-      this.message.set('Yeni doğrulama e-postası gönderildi.');
+      this.message.set(this.i18n.t('auth.verify.resent'));
       this.cooldown.set(60);
       this.timer = setInterval(() => {
         this.cooldown.update((v) => Math.max(0, v - 1));
         if (!this.cooldown() && this.timer) clearInterval(this.timer);
       }, 1000);
     } catch {
-      this.error.set('E-posta yeniden gönderilemedi. Birkaç dakika sonra tekrar deneyin.');
+      this.error.set(this.i18n.t('auth.verify.resendError'));
     } finally {
       this.busy.set(false);
     }

@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, Pipe, PipeTransform, computed, inject, signal } from '@angular/core';
+import { AUTH_MESSAGES } from './auth-messages';
 export type SupportedLang = 'tr' | 'en' | 'de' | 'fr' | 'es' | 'it' | 'nl' | 'ar';
 export interface LanguageOption {
   readonly code: SupportedLang;
@@ -112,7 +113,6 @@ const TR: Record<string, string> = {
   'auth.hidePassword': 'Şifreyi gizle',
   'auth.nameRequired': 'Ad soyad zorunludur.',
   'auth.emailInvalid': 'Geçerli bir e-posta girin.',
-  'auth.passwordRule': 'En az 10 karakter; büyük/küçük harf, rakam ve sembol kullanın.',
   'auth.terms': 'Kullanım koşullarını',
   'auth.consentJoin': 've',
   'auth.privacy': 'gizlilik bildirimini',
@@ -195,8 +195,6 @@ const EN: Record<string, string> = {
   'auth.hidePassword': 'Hide password',
   'auth.nameRequired': 'Full name is required.',
   'auth.emailInvalid': 'Enter a valid email address.',
-  'auth.passwordRule':
-    'Use at least 10 characters with upper/lowercase letters, a number and a symbol.',
   'auth.terms': 'Terms of use',
   'auth.consentJoin': 'and',
   'auth.privacy': 'privacy notice',
@@ -441,21 +439,20 @@ const AR = {
   'auth.hidePassword': 'إخفاء كلمة المرور',
   'auth.nameRequired': 'الاسم الكامل مطلوب.',
   'auth.emailInvalid': 'أدخل بريداً إلكترونياً صالحاً.',
-  'auth.passwordRule': 'استخدم 10 أحرف على الأقل مع أحرف كبيرة وصغيرة ورقم ورمز.',
   'auth.terms': 'شروط الاستخدام',
   'auth.consentJoin': 'و',
   'auth.privacy': 'إشعار الخصوصية',
   'auth.consentSuffix': 'قرأتُها وأوافق عليها.',
 };
 const DICTS: Partial<Record<SupportedLang, Record<string, string>>> = {
-  tr: TR,
-  en: EN,
-  de: DE,
-  fr: FR,
-  es: ES,
-  it: IT,
-  nl: NL,
-  ar: AR,
+  tr: { ...TR, ...AUTH_MESSAGES.tr },
+  en: { ...EN, ...AUTH_MESSAGES.en },
+  de: { ...DE, ...AUTH_MESSAGES.de },
+  fr: { ...FR, ...AUTH_MESSAGES.fr },
+  es: { ...ES, ...AUTH_MESSAGES.es },
+  it: { ...IT, ...AUTH_MESSAGES.it },
+  nl: { ...NL, ...AUTH_MESSAGES.nl },
+  ar: { ...AR, ...AUTH_MESSAGES.ar },
 };
 @Injectable({ providedIn: 'root' })
 export class I18nStore {
@@ -474,7 +471,7 @@ export class I18nStore {
     this.applyDocument();
   }
   t(key: string): string {
-    return DICTS[this.currentLang()]?.[key] ?? TR[key] ?? key;
+    return DICTS[this.currentLang()]?.[key] ?? DICTS.tr?.[key] ?? key;
   }
   private initial(): SupportedLang {
     if (typeof localStorage === 'undefined') return 'tr';
