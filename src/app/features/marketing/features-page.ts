@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { injectMarketing } from './i18n/marketing-i18n';
 import { MarketingCta } from './marketing-cta';
 
 @Component({
@@ -6,15 +7,16 @@ import { MarketingCta } from './marketing-cta';
   imports: [MarketingCta],
   template: `
     <section class="mx-auto max-w-7xl px-4 pb-6 pt-14 sm:px-6">
-      <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Özellikler</span>
+      <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">{{
+        f.eyebrow
+      }}</span>
       <h1
         class="mt-2 max-w-3xl text-4xl font-black tracking-tight text-slate-900 sm:text-5xl dark:text-white"
       >
-        F-Gas uyum özellikleri: envanterden denetim paketine
+        {{ f.title }}
       </h1>
       <p class="mt-5 max-w-2xl text-lg leading-8 text-slate-600 dark:text-slate-300">
-        Odivon F-Gas, AB 2024/573 F-Gas Tüzüğü ve Florlu Sera Gazları Yönetmeliği’nin istediği
-        kayıtları sahadan rapora kadar tek akışta toplar.
+        {{ f.intro }}
       </p>
     </section>
 
@@ -71,74 +73,25 @@ import { MarketingCta } from './marketing-cta';
   `,
 })
 export class FeaturesPage {
+  readonly f = injectMarketing().c.features;
+  /** Icons and screenshots are shared; titles, points and alt texts come from the copy. */
   readonly blocks = [
     {
       icon: 'inventory_2',
-      title: 'Ekipman envanteri ve otomatik CO2e',
-      body: 'Her cihazı lokasyon, tip, üretici, seri numarası, gaz türü ve şarj miktarıyla kaydedin. Gaz ve kilogram girildiğinde ton CO2 eşdeğeri ve yasal kontrol periyodu otomatik hesaplanır.',
-      points: [
-        '40’tan fazla saf gaz ve karışım için güncel GWP değerleri',
-        'Hermetik ekipman ve kaçak tespit sistemi kuralları',
-        'Ekipman kodu, lokasyon ve sorumlu kişi ile arama',
-      ],
-      image: {
-        src: 'marketing/equipment-dark.webp',
-        width: 1200,
-        height: 922,
-        alt: 'Ekipman envanteri ekranı: gaz türü, şarj miktarı ve sonraki kontrol tarihleri',
-      },
-      stats: [],
+      image: { src: 'marketing/equipment-dark.webp', width: 1200, height: 922 },
     },
     {
       icon: 'event_upcoming',
-      title: 'Sızıntı kontrol planı',
-      body: 'Kontrolleri planlayın, sonucu ve kanıtı sahadan kaydedin. Sızıntı bulunursa onarım ve takip kontrolü tarihi açık aksiyon olarak izlenir.',
-      points: [
-        'Geciken ve yaklaşan kontroller için uyarı',
-        'Sonuç: uygun, şartlı uygun, uygun değil',
-        'Onarım sonrası takip kontrolü',
-      ],
-      image: {
-        src: 'marketing/leak-light.webp',
-        width: 1200,
-        height: 801,
-        alt: 'Sızıntı kontrolleri listesi: kayıt, teknisyen, gaz, vade ve durum',
-      },
-      stats: [],
+      image: { src: 'marketing/leak-light.webp', width: 1200, height: 801 },
     },
-    {
-      icon: 'swap_horiz',
-      title: 'Gaz hareket defteri',
-      body: 'Dolum, geri kazanım, transfer ve imha hareketlerini kilogram ve gaz türüyle kaydedin. Geri kazanılan gaz miktarı genel bakışta görünür.',
-      points: [
-        'Hareket türüne göre filtre',
-        'Ekipman ve teknisyenle ilişkili kayıt',
-        'Denetim için dışa aktarım',
-      ],
-      image: null,
-      stats: [
-        { label: 'Hareket türü', value: '4' },
-        { label: 'Birim', value: 'kg' },
-        { label: 'Bağlantı', value: 'Ekipman' },
-        { label: 'Kayıt', value: 'Değişmez' },
-      ],
-    },
-    {
-      icon: 'verified_user',
-      title: 'Teknisyen, denetim ve değişmez kayıt',
-      body: 'Teknisyen sertifikalarını geçerlilik tarihiyle saklayın. Denetim paketini tek tıkla dışa aktarın. Her değişiklik denetim izine yazılır.',
-      points: [
-        'Sertifika süresi dolmadan uyarı',
-        'Rol bazlı yetki: görüntüleyici, teknisyen, yönetici',
-        'Türkçe arayüz ve Türkçe destek',
-      ],
-      image: null,
-      stats: [
-        { label: 'Roller', value: '3' },
-        { label: 'Kullanıcı', value: 'Ekip' },
-        { label: 'Denetim izi', value: '%100' },
-        { label: 'Kurulum', value: 'Yok' },
-      ],
-    },
-  ] as const;
+    { icon: 'swap_horiz', image: null },
+    { icon: 'verified_user', image: null },
+  ].map((meta, index) => {
+    const text = this.f.blocks[index];
+    return {
+      ...text,
+      icon: meta.icon,
+      image: meta.image ? { ...meta.image, alt: text.imageAlt } : null,
+    };
+  });
 }

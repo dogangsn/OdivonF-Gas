@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { injectMarketing } from './i18n/marketing-i18n';
 
 @Component({
   selector: 'app-marketing-faq',
@@ -7,7 +8,7 @@ import { Component, input } from '@angular/core';
       <h2
         class="text-center text-3xl font-black tracking-tight text-slate-900 sm:text-4xl dark:text-white"
       >
-        Sık sorulan sorular
+        {{ m.c.faqTitle }}
       </h2>
       <div class="mt-10 space-y-3">
         @for (item of items(); track item.q) {
@@ -30,5 +31,6 @@ import { Component, input } from '@angular/core';
   `,
 })
 export class MarketingFaq {
+  readonly m = injectMarketing();
   readonly items = input.required<readonly { q: string; a: string }[]>();
 }

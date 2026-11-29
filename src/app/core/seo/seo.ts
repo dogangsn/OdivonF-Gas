@@ -15,7 +15,16 @@ export interface SeoPage {
   /** Path starting with `/`, used for the canonical URL. */
   readonly path: string;
   readonly jsonLd?: readonly Record<string, unknown>[];
+  /** Page language (html lang), e.g. `de`. Defaults to Turkish. */
+  readonly lang?: string;
+  /** Open Graph locale, e.g. `de_DE`. */
+  readonly locale?: string;
+  /** Same page in other languages, rendered as hreflang links. */
+  readonly alternates?: readonly { lang: string; path: string }[];
 }
+
+/** hreflang `x-default` points at the Turkish page (the site's original language). */
+const DEFAULT_HREFLANG = 'tr';
 
 /**
  * Applies title, description, canonical, Open Graph and JSON-LD on every
@@ -39,6 +48,7 @@ export class SeoService {
     if (!page) {
       this.meta.updateTag({ name: 'robots', content: 'noindex,nofollow,noarchive' });
       this.setCanonical(null);
+      this.setAlternates([]);
       this.setJsonLd([]);
       return;
     }
@@ -48,7 +58,7 @@ export class SeoService {
     this.meta.updateTag({ name: 'robots', content: 'index,follow,max-image-preview:large' });
     this.meta.updateTag({ property: 'og:type', content: 'website' });
     this.meta.updateTag({ property: 'og:site_name', content: SITE_NAME });
-    this.meta.updateTag({ property: 'og:locale', content: 'tr_TR' });
+    this.meta.updateTag({ property: 'og:locale', content: page.locale ?? 'tr_TR' });
     this.meta.updateTag({ property: 'og:title', content: page.title });
     this.meta.updateTag({ property: 'og:description', content: page.description });
     this.meta.updateTag({ property: 'og:url', content: url });
@@ -58,6 +68,7 @@ export class SeoService {
     this.meta.updateTag({ name: 'twitter:description', content: page.description });
     this.meta.updateTag({ name: 'twitter:image', content: DEFAULT_IMAGE });
     this.setCanonical(url);
+    this.setAlternates(page.alternates ?? []);
     this.setJsonLd([ORGANIZATION_LD, ...(page.jsonLd ?? [])]);
   }
 
@@ -86,6 +97,20 @@ export class SeoService {
     link.setAttribute('href', url);
   }
 
+  private setAlternates(items: readonly { lang: string; path: string }[]) {
+    const head = this.document.head;
+    head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((node) => node.remove());
+    const fallback = items.find((item) => item.lang === DEFAULT_HREFLANG);
+    const links = fallback ? [...items, { lang: 'x-default', path: fallback.path }] : items;
+    for (const item of links) {
+      const link = this.document.createElement('link');
+      link.setAttribute('rel', 'alternate');
+      link.setAttribute('hreflang', item.lang);
+      link.setAttribute('href', `${SITE_URL}${item.path}`);
+      head.appendChild(link);
+    }
+  }
+
   private setJsonLd(items: readonly Record<string, unknown>[]) {
     const head = this.document.head;
     head.querySelectorAll('script[data-seo="ld"]').forEach((node) => node.remove());
@@ -112,7 +137,7 @@ export const SOFTWARE_LD = {
   applicationCategory: 'BusinessApplication',
   operatingSystem: 'Web',
   url: SITE_URL,
-  inLanguage: ['tr', 'en', 'de', 'fr', 'es', 'it', 'nl', 'ar'],
+  inLanguage: ['tr', 'en', 'de', 'fr', 'it', 'es', 'nl'],
   description:
     'F-Gas ekipman envanteri, sızıntı kontrol takvimi, gaz hareket defteri ve denetime hazır raporlama.',
   offers: { '@type': 'AggregateOffer', priceCurrency: 'TRY', offerCount: 3 },

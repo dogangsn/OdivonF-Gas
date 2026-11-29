@@ -1,32 +1,43 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
+import { filter } from 'rxjs';
 import { I18nStore } from '../../core/i18n/i18n';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  CONTACT_EMAIL,
+  MARKETING_LANGS,
+  MARKETING_LANG_NAMES,
+  MarketingPage,
+  injectMarketing,
+  marketingPath,
+} from './i18n/marketing-i18n';
 
-export const MARKETING_NAV = [
-  { path: '/ozellikler', label: 'Özellikler' },
-  { path: '/servis-firmalari', label: 'Servis firmaları' },
-  { path: '/fiyatlar', label: 'Fiyatlar' },
-  { path: '/araclar/co2-esdegeri-hesaplama', label: 'CO2e hesaplayıcı' },
-] as const;
+const NAV_PAGES = ['features', 'service', 'pricing', 'calculator'] as const;
 
 @Component({
   selector: 'app-marketing-layout',
+  host: { '(document:keydown.escape)': 'langMenuOpen.set(false)' },
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
     <a
       href="#icerik"
       class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-indigo-700"
-      >İçeriğe geç</a
+      >{{ c.layout.skip }}</a
     >
     <header
       class="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800 dark:bg-[#0b1120]/85"
     >
       <nav
         class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6"
-        aria-label="Ana menü"
+        [attr.aria-label]="c.layout.mainMenu"
       >
-        <a routerLink="/" class="flex items-center gap-2.5" aria-label="Odivon F-Gas ana sayfa">
+        <a
+          [routerLink]="m.link('home')"
+          class="flex items-center gap-2.5"
+          [attr.aria-label]="c.layout.homeAria"
+        >
           <span
             class="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/25"
             ><span class="material-symbols-rounded text-[20px]" aria-hidden="true"
@@ -54,22 +65,62 @@ export const MARKETING_NAV = [
             </li>
           }
         </ul>
-        <div class="hidden items-center gap-2 lg:flex">
-          <a routerLink="/login" class="odv-btn-ghost">Giriş yap</a>
-          <a routerLink="/register" class="odv-btn-primary">Ücretsiz hesap aç</a>
+        <div class="flex items-center gap-2">
+          <div class="relative">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-sm font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              [attr.aria-expanded]="langMenuOpen()"
+              aria-controls="dil-menu"
+              (click)="langMenuOpen.set(!langMenuOpen())"
+            >
+              <span class="material-symbols-rounded text-[20px]" aria-hidden="true">language</span>
+              <span class="uppercase">{{ m.lang }}</span>
+              <span class="sr-only">{{ c.layout.language }}</span>
+            </button>
+            <ul
+              id="dil-menu"
+              class="absolute end-0 top-full z-50 mt-2 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+              [class.hidden]="!langMenuOpen()"
+              [attr.aria-label]="c.layout.language"
+            >
+              @for (item of languages(); track item.code) {
+                <li>
+                  <a
+                    [routerLink]="item.path"
+                    [attr.hreflang]="item.code"
+                    [attr.lang]="item.code"
+                    [attr.aria-current]="item.current ? 'true' : null"
+                    class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                    [class.text-indigo-700]="item.current"
+                    >{{ item.name }}
+                    @if (item.current) {
+                      <span class="material-symbols-rounded text-[18px]" aria-hidden="true"
+                        >check</span
+                      >
+                    }
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+          <div class="hidden items-center gap-2 lg:flex">
+            <a routerLink="/login" class="odv-btn-ghost">{{ c.layout.login }}</a>
+            <a routerLink="/register" class="odv-btn-primary">{{ c.layout.signup }}</a>
+          </div>
+          <button
+            type="button"
+            class="odv-icon-btn lg:hidden"
+            [attr.aria-expanded]="menuOpen()"
+            aria-controls="mobil-menu"
+            (click)="menuOpen.set(!menuOpen())"
+          >
+            <span class="material-symbols-rounded" aria-hidden="true">{{
+              menuOpen() ? 'close' : 'menu'
+            }}</span>
+            <span class="sr-only">{{ c.layout.menuToggle }}</span>
+          </button>
         </div>
-        <button
-          type="button"
-          class="odv-icon-btn lg:hidden"
-          [attr.aria-expanded]="menuOpen()"
-          aria-controls="mobil-menu"
-          (click)="menuOpen.set(!menuOpen())"
-        >
-          <span class="material-symbols-rounded" aria-hidden="true">{{
-            menuOpen() ? 'close' : 'menu'
-          }}</span>
-          <span class="sr-only">Menüyü aç veya kapat</span>
-        </button>
       </nav>
       @if (menuOpen()) {
         <div
@@ -81,7 +132,6 @@ export const MARKETING_NAV = [
               <li>
                 <a
                   [routerLink]="item.path"
-                  (click)="menuOpen.set(false)"
                   class="block rounded-lg px-3 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-200"
                   >{{ item.label }}</a
                 >
@@ -89,8 +139,10 @@ export const MARKETING_NAV = [
             }
           </ul>
           <div class="mt-3 grid grid-cols-2 gap-2">
-            <a routerLink="/login" class="odv-btn-secondary justify-center">Giriş yap</a>
-            <a routerLink="/register" class="odv-btn-primary justify-center">Hesap aç</a>
+            <a routerLink="/login" class="odv-btn-secondary justify-center">{{ c.layout.login }}</a>
+            <a routerLink="/register" class="odv-btn-primary justify-center">{{
+              c.layout.signupShort
+            }}</a>
           </div>
         </div>
       }
@@ -105,12 +157,13 @@ export const MARKETING_NAV = [
         <div class="md:col-span-2">
           <strong class="text-lg font-black text-slate-900 dark:text-white">Odivon F-Gas</strong>
           <p class="mt-2 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">
-            Soğutma, klima ve ısı pompası ekipmanları için F-Gas uyum ve saha operasyon platformu.
-            Ekipman, sızıntı kontrolü, gaz hareketi ve denetim kayıtları tek panelde.
+            {{ c.layout.footerAbout }}
           </p>
         </div>
         <div>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Ürün</h2>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+            {{ c.layout.footerProduct }}
+          </h2>
           <ul class="mt-3 space-y-2 text-sm">
             @for (item of nav; track item.path) {
               <li>
@@ -124,27 +177,29 @@ export const MARKETING_NAV = [
           </ul>
         </div>
         <div>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Kurumsal</h2>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+            {{ c.layout.footerCompany }}
+          </h2>
           <ul class="mt-3 space-y-2 text-sm">
             <li>
               <a
                 routerLink="/legal/privacy"
                 class="text-slate-600 hover:text-indigo-600 dark:text-slate-300"
-                >Gizlilik ve KVKK</a
+                >{{ c.layout.privacy }}</a
               >
             </li>
             <li>
               <a
                 routerLink="/legal/terms"
                 class="text-slate-600 hover:text-indigo-600 dark:text-slate-300"
-                >Kullanım koşulları</a
+                >{{ c.layout.terms }}</a
               >
             </li>
             <li>
               <a
-                href="mailto:destek@odivon.com"
+                [href]="'mailto:' + contactEmail"
                 class="text-slate-600 hover:text-indigo-600 dark:text-slate-300"
-                >destek@odivon.com</a
+                >{{ contactEmail }}</a
               >
             </li>
             <li>
@@ -157,25 +212,75 @@ export const MARKETING_NAV = [
           </ul>
         </div>
       </div>
+      <nav
+        class="mx-auto flex max-w-7xl flex-wrap justify-center gap-x-4 gap-y-1 px-4 pb-6 text-xs sm:px-6"
+        [attr.aria-label]="c.layout.language"
+      >
+        @for (item of languages(); track item.code) {
+          <a
+            [routerLink]="item.path"
+            [attr.hreflang]="item.code"
+            [attr.lang]="item.code"
+            [attr.aria-current]="item.current ? 'true' : null"
+            class="font-semibold text-slate-500 hover:text-indigo-600 dark:text-slate-400"
+            [class.text-indigo-700]="item.current"
+            >{{ item.name }}</a
+          >
+        }
+      </nav>
       <p
         class="border-t border-slate-100 py-5 text-center text-xs text-slate-400 dark:border-slate-800"
       >
-        © 2026 Odivon. Tüm hakları saklıdır.
+        © 2026 Odivon. {{ c.layout.rights }}
       </p>
     </footer>
   `,
 })
 export class MarketingLayout implements OnDestroy {
-  readonly nav = MARKETING_NAV;
+  readonly m = injectMarketing();
+  readonly c = this.m.c;
+  readonly contactEmail = CONTACT_EMAIL;
+  readonly nav = NAV_PAGES.map((page) => ({
+    path: this.m.link(page),
+    label: this.c.layout.nav[page],
+  }));
   readonly menuOpen = signal(false);
+  readonly langMenuOpen = signal(false);
+  /** The current page, so the language menu links to the same page in each language. */
+  readonly page = signal<MarketingPage>('home');
   private readonly i18n = inject(I18nStore);
+  private readonly route = inject(ActivatedRoute);
 
   constructor() {
-    // The public site is Turkish for now, whatever language the app uses.
+    // Remember the site language so sign-in and the app open in the same language.
+    this.i18n.setLanguage(this.m.lang);
     const root = inject(DOCUMENT).documentElement;
-    root.lang = 'tr';
-    root.dir = 'ltr';
-    root.classList.remove('rtl');
+    root.lang = this.m.lang;
+    this.readPage();
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe(() => {
+        this.readPage();
+        this.menuOpen.set(false);
+        this.langMenuOpen.set(false);
+      });
+  }
+
+  languages() {
+    return MARKETING_LANGS.map((code) => ({
+      code,
+      name: MARKETING_LANG_NAMES[code],
+      path: marketingPath(code, this.page()),
+      current: code === this.m.lang,
+    }));
+  }
+
+  private readPage() {
+    const page = this.route.snapshot.firstChild?.data['page'] as MarketingPage | undefined;
+    if (page) this.page.set(page);
   }
 
   ngOnDestroy() {

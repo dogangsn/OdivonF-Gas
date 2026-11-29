@@ -44,8 +44,8 @@ import { AuthStore } from '../../core/auth/auth-store';
           <div class="rounded-2xl bg-slate-50 p-5 dark:bg-slate-800">
             <span class="material-symbols-rounded text-indigo-600">support_agent</span>
             <strong class="mt-3 block text-sm">Yardıma mı ihtiyacınız var?</strong>
-            <a class="mt-1 block text-sm font-bold text-indigo-600" href="mailto:destek@odivon.com"
-              >destek@odivon.com</a
+            <a class="mt-1 block text-sm font-bold text-indigo-600" href="mailto:info@odivon.com"
+              >info@odivon.com</a
             >
           </div>
           <div

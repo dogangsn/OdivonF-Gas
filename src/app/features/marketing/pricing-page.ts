@@ -3,7 +3,7 @@ import { Component, afterNextRender, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { MarketingFaq } from './marketing-faq';
-import { PRICING_FAQ } from './marketing-faq-content';
+import { injectMarketing } from './i18n/marketing-i18n';
 
 interface PublicPlan {
   readonly id: string;
@@ -12,36 +12,11 @@ interface PublicPlan {
   readonly yearly: number;
 }
 
-/** Plan limits mirror the in-app billing page and MainAPI fgas entitlements. */
-const PLAN_DETAILS = [
-  {
-    id: 'starter',
-    name: 'Starter',
-    description: 'Küçük ekipler ve tek tesis için temel uyum yönetimi.',
-    features: ['100 ekipman', '2.500 operasyon kaydı', '3 kullanıcı', 'Değişmez denetim izi'],
-  },
-  {
-    id: 'pro',
-    name: 'Pro',
-    description: 'Servis firmaları ve çok tesisli operasyonlar için.',
-    features: [
-      '1.000 ekipman',
-      '25.000 operasyon kaydı',
-      '15 kullanıcı',
-      'Gelişmiş rapor ve dışa aktarım',
-    ],
-  },
-  {
-    id: 'enterprise',
-    name: 'Enterprise',
-    description: 'Kurumsal yönetişim, ölçek ve öncelikli destek.',
-    features: [
-      'Sınırsız ekipman',
-      'Sınırsız operasyon kaydı',
-      'Sınırsız kullanıcı',
-      'Öncelikli destek',
-    ],
-  },
+/** Plan ids and names; descriptions and limits are in the copy and mirror MainAPI fgas entitlements. */
+const PLAN_IDS = [
+  { id: 'starter', name: 'Starter' },
+  { id: 'pro', name: 'Pro' },
+  { id: 'enterprise', name: 'Enterprise' },
 ] as const;
 
 @Component({
@@ -49,24 +24,29 @@ const PLAN_DETAILS = [
   imports: [RouterLink, CurrencyPipe, MarketingFaq],
   template: `
     <section class="mx-auto max-w-7xl px-4 pb-6 pt-14 text-center sm:px-6">
-      <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Fiyatlar</span>
+      <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">{{
+        p.eyebrow
+      }}</span>
       <h1
         class="mx-auto mt-2 max-w-3xl text-4xl font-black tracking-tight text-slate-900 sm:text-5xl dark:text-white"
       >
-        F-Gas yazılımı fiyatları
+        {{ p.title }}
       </h1>
       <p class="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slate-600 dark:text-slate-300">
-        Ekipman ve kullanıcı sayınıza göre bir plan seçin. Tüm planlarda 14 gün ücretsiz deneme var,
-        kurulum ücreti yok.
+        {{ p.intro }}
       </p>
-      <div class="odv-segment mx-auto mt-8 inline-flex" role="group" aria-label="Ödeme dönemi">
+      <div
+        class="odv-segment mx-auto mt-8 inline-flex"
+        role="group"
+        [attr.aria-label]="p.cycleAria"
+      >
         <button
           type="button"
           class="odv-segment-item"
           [attr.aria-pressed]="cycle() === 'monthly'"
           (click)="cycle.set('monthly')"
         >
-          Aylık
+          {{ p.monthly }}
         </button>
         <button
           type="button"
@@ -74,7 +54,7 @@ const PLAN_DETAILS = [
           [attr.aria-pressed]="cycle() === 'yearly'"
           (click)="cycle.set('yearly')"
         >
-          Yıllık
+          {{ p.yearly }}
         </button>
       </div>
     </section>
@@ -89,21 +69,21 @@ const PLAN_DETAILS = [
           <div class="flex items-center justify-between">
             <h2 class="text-xl font-black text-slate-900 dark:text-white">{{ plan.name }}</h2>
             @if (index === 1) {
-              <span class="odv-badge-info">En çok tercih edilen</span>
+              <span class="odv-badge-info">{{ p.popular }}</span>
             }
           </div>
           <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">{{ plan.description }}</p>
           <div class="mt-6 min-h-12">
             @if (price(plan.id); as amount) {
               <strong class="text-4xl font-black text-slate-900 dark:text-white">{{
-                amount | currency: 'TRY' : 'symbol-narrow' : '1.0-0' : 'tr-TR'
+                amount | currency: 'TRY' : 'symbol-narrow' : '1.0-0' : c.locale
               }}</strong>
               <span class="text-sm text-slate-500">
-                / {{ cycle() === 'monthly' ? 'ay' : 'yıl' }}</span
+                / {{ cycle() === 'monthly' ? p.perMonth : p.perYear }}</span
               >
             } @else {
               <strong class="text-lg font-black text-slate-900 dark:text-white">{{
-                loading() ? 'Fiyat yükleniyor…' : 'Fiyat için hesap açın'
+                loading() ? p.loading : p.noPrice
               }}</strong>
             }
           </div>
@@ -123,7 +103,7 @@ const PLAN_DETAILS = [
             class="justify-center"
             [class.odv-btn-primary]="index === 1"
             [class.odv-btn-soft]="index !== 1"
-            >14 gün ücretsiz deneyin</a
+            >{{ p.trial }}</a
           >
         </article>
       }
@@ -133,8 +113,10 @@ const PLAN_DETAILS = [
   `,
 })
 export class PricingPage {
-  readonly plans = PLAN_DETAILS;
-  readonly faq = PRICING_FAQ;
+  readonly c = injectMarketing().c;
+  readonly p = this.c.pricing;
+  readonly faq = this.c.faq.pricing;
+  readonly plans = PLAN_IDS.map((plan, index) => ({ ...plan, ...this.p.plans[index] }));
   readonly cycle = signal<'monthly' | 'yearly'>('monthly');
   readonly loading = signal(true);
   private readonly prices = signal<readonly PublicPlan[]>([]);
