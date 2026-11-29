@@ -1,1 +1,46 @@
-/* /index.csr.html 200
+# Cloudflare Pages: these rules run BEFORE static files, so never use a catch-all (/*).
+# Signed-in app screens are client-rendered: serve them from index.csr.html.
+# Point at "/index.csr" (no .html): Pages 308-redirects *.html to the
+# extensionless URL, so "/index.csr.html" here causes an endless redirect loop.
+# Marketing pages, legal pages, assets, robots.txt and sitemap.xml are real files and need no rule.
+# Add new app routes here (see src/app/app.routes.ts and src/app/domain/domain-navigation.ts).
+/login /index.csr 200
+/login/* /index.csr 200
+/register /index.csr 200
+/register/* /index.csr 200
+/forgot-password /index.csr 200
+/forgot-password/* /index.csr 200
+/verify-email /index.csr 200
+/verify-email/* /index.csr 200
+/onboarding /index.csr 200
+/onboarding/* /index.csr 200
+/overview /index.csr 200
+/overview/* /index.csr 200
+/activity /index.csr 200
+/activity/* /index.csr 200
+/settings /index.csr 200
+/settings/* /index.csr 200
+/billing /index.csr 200
+/billing/* /index.csr 200
+/subscription-result /index.csr 200
+/subscription-result/* /index.csr 200
+/subscription-required /index.csr 200
+/subscription-required/* /index.csr 200
+/equipment /index.csr 200
+/equipment/* /index.csr 200
+/leak-checks /index.csr 200
+/leak-checks/* /index.csr 200
+/gas-movements /index.csr 200
+/gas-movements/* /index.csr 200
+/technicians /index.csr 200
+/technicians/* /index.csr 200
+/inspections /index.csr 200
+/inspections/* /index.csr 200
+/periodic-checks /index.csr 200
+/periodic-checks/* /index.csr 200
+/nonconformities /index.csr 200
+/nonconformities/* /index.csr 200
+/emergency-plans /index.csr 200
+/emergency-plans/* /index.csr 200
+/reports /index.csr 200
+/reports/* /index.csr 200
