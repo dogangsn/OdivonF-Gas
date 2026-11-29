@@ -4,6 +4,7 @@ import { email, FormField, form, required, submit } from '@angular/forms/signals
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { readableError } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth-store';
 @Component({
   selector: 'app-onboarding-page',
@@ -141,6 +142,22 @@ export class OnboardingPage {
   readonly error = signal('');
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  /** Optional fields are left out when blank, so the API never sees "". */
+  payload() {
+    const m = this.model();
+    const optional = (value: string) => value.trim() || undefined;
+    return {
+      ...m,
+      legalName: m.legalName.trim(),
+      primaryLocation: m.primaryLocation.trim(),
+      country: m.country.trim(),
+      contactName: m.contactName.trim(),
+      contactEmail: m.contactEmail.trim(),
+      taxNumber: optional(m.taxNumber),
+      contactPhone: optional(m.contactPhone),
+      reportingYearStartMonth: Number(m.reportingYearStartMonth),
+    };
+  }
   complete(event: Event) {
     event.preventDefault();
     submit(this.setupForm, async () => {
@@ -148,12 +165,13 @@ export class OnboardingPage {
       this.error.set('');
       try {
         await firstValueFrom(
-          this.http.post(`${environment.apiBaseUrl}/fgas/onboarding/complete`, this.model()),
+          this.http.post(`${environment.apiBaseUrl}/fgas/onboarding/complete`, this.payload()),
         );
-        await this.auth.refreshProfile();
-        await this.router.navigateByUrl('/overview');
+        const session = await this.auth.refreshProfile();
+        if (session && !session.onboardingCompleted) this.auth.markOnboardingCompleted();
+        await this.router.navigateByUrl('/overview', { replaceUrl: true });
       } catch (e) {
-        this.error.set(e instanceof Error ? e.message : 'Kurulum tamamlanamadı.');
+        this.error.set(readableError(e, 'Kurulum tamamlanamadı.'));
       } finally {
         this.saving.set(false);
       }

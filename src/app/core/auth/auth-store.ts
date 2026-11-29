@@ -65,14 +65,22 @@ export class AuthStore {
     this.persist(session);
     return session;
   }
+  /** Local fallback when the profile read lags behind a just-completed onboarding. */
+  markOnboardingCompleted(): void {
+    const session = this.session();
+    if (session) this.persist({ ...session, onboardingCompleted: true });
+  }
   logout(): void {
     void this.identity.logout();
     localStorage.removeItem(this.storageKey);
     this.session.set(null);
+    this.hydration = undefined;
   }
   private persist(session: AppSession): void {
     localStorage.setItem(this.storageKey, JSON.stringify(session));
     this.session.set(session);
+    // Guards read ensureSession(); keep its cached result in step with the latest profile.
+    this.hydration = Promise.resolve(session);
   }
   private restore(): AppSession | null {
     try {
@@ -116,5 +124,6 @@ export class AuthStore {
   private clear(): void {
     localStorage.removeItem(this.storageKey);
     this.session.set(null);
+    this.hydration = Promise.resolve(null);
   }
 }
