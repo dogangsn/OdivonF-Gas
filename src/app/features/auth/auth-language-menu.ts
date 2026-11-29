@@ -1,5 +1,5 @@
 import { Component, ElementRef, inject, signal } from '@angular/core';
-import { I18nStore, SupportedLang, TranslatePipe } from '../../core/i18n/i18n';
+import { I18nStore, LANGUAGES, SupportedLang, TranslatePipe } from '../../core/i18n/i18n';
 
 /** Compact language picker for the sign-in, sign-up and recovery screens. */
 @Component({
@@ -36,7 +36,7 @@ import { I18nStore, SupportedLang, TranslatePipe } from '../../core/i18n/i18n';
           [attr.aria-label]="'auth.language' | t"
           class="absolute end-0 z-30 mt-2 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900"
         >
-          @for (language of i18n.options; track language.code) {
+          @for (language of options; track language.code) {
             <li>
               <button
                 type="button"
@@ -65,6 +65,8 @@ import { I18nStore, SupportedLang, TranslatePipe } from '../../core/i18n/i18n';
 export class AuthLanguageMenu {
   readonly i18n = inject(I18nStore);
   readonly open = signal(false);
+  /** Same seven languages as the public site. */
+  readonly options = LANGUAGES.filter((l) => l.code !== 'ar');
   private readonly host = inject(ElementRef<HTMLElement>);
 
   choose(code: SupportedLang): void {

@@ -10,10 +10,7 @@ import { AuthShell } from './auth-shell';
   imports: [FormField, RouterLink, TranslatePipe, AuthShell],
   template: `
     <app-auth-shell>
-      <section
-        class="w-full rounded-3xl border border-slate-200/80 bg-white p-7 shadow-2xl shadow-indigo-950/10 sm:p-9 dark:border-slate-800 dark:bg-slate-900"
-        aria-labelledby="reset-title"
-      >
+      <section class="w-full" aria-labelledby="reset-title">
         <a
           routerLink="/login"
           class="mb-7 inline-flex items-center gap-2 text-sm font-bold text-indigo-600"

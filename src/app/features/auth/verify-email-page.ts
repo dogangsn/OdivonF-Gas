@@ -9,10 +9,7 @@ import { AuthShell } from './auth-shell';
   imports: [TranslatePipe, AuthShell],
   template: `
     <app-auth-shell>
-      <section
-        class="w-full rounded-3xl border border-slate-200/80 bg-white p-7 text-center shadow-2xl shadow-indigo-950/10 sm:p-10 dark:border-slate-800 dark:bg-slate-900"
-        aria-labelledby="verify-title"
-      >
+      <section class="w-full text-center" aria-labelledby="verify-title">
         <span
           class="mx-auto grid size-16 place-items-center rounded-3xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"
           ><span class="material-symbols-rounded !text-3xl">mark_email_unread</span></span
