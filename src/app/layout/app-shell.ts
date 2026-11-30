@@ -1,3 +1,4 @@
+import { VersionStore } from '../core/version/version-store';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthStore } from '../core/auth/auth-store';
@@ -141,6 +142,14 @@ interface MenuGroup {
               <span class="material-symbols-rounded !text-[20px] directional-icon">logout</span>
             </button>
           </div>
+          <div
+            class="mt-1 flex items-center justify-between px-2 text-[10px] font-semibold text-slate-400 dark:text-slate-500"
+          >
+            <span>{{ product.name }}</span
+            ><span class="font-mono" [title]="'Yapı ' + versions.current.commit"
+              >v{{ versions.current.version }}</span
+            >
+          </div>
         </div>
       </aside>
 
@@ -212,6 +221,7 @@ interface MenuGroup {
 export class AppShell {
   readonly product = PRODUCT;
   readonly auth = inject(AuthStore);
+  readonly versions = inject(VersionStore);
   readonly i18n = inject(I18nStore);
   readonly todayLabel = computed(() => {
     try {

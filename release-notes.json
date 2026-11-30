@@ -1,0 +1,56 @@
+[
+  {
+    "version": "1.4.0",
+    "date": "2026-11-30",
+    "notes": {
+      "tr": [
+        "Yeni güncelleme penceresi: mevcut ve yeni sürüm numarası ile bu sürümdeki yenilikler",
+        "Sürüm numarası artık sol menünün altında görünüyor"
+      ],
+      "en": [
+        "New update dialog with current and new version numbers and what's new",
+        "The app version is now shown in the menu"
+      ]
+    }
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-11-30",
+    "notes": {
+      "tr": [
+        "Abonelik sayfası yenilendi; ödemeler PayTR güvenli ödeme ile alınıyor",
+        "Tek tip onay pencereleri ve bildirimler, ESC ve mobil düzeltmeleri",
+        "Listelerde yükleniyor iskeletleri ve üstte ilerleme çubuğu",
+        "Yeni kayıtlarda tarih bugünle geliyor; tarihler Bugün / Yarın / 30.11.2026 biçiminde"
+      ],
+      "en": [
+        "Redesigned subscription page; payments are taken with PayTR secure checkout",
+        "Consistent confirmation dialogs and notices, Escape and mobile fixes",
+        "Loading skeletons in lists and a top progress bar",
+        "New records start on today's date; dates read Today / Tomorrow / 30.11.2026"
+      ]
+    }
+  },
+  {
+    "version": "1.2.0",
+    "date": "2026-11-29",
+    "notes": {
+      "tr": ["Yeni giriş ve kayıt ekranları, dil menüsü", "Tanıtım sitesi 7 dilde"],
+      "en": ["New sign-in and sign-up screens with a language menu", "Public site in 7 languages"]
+    }
+  },
+  {
+    "version": "1.1.0",
+    "date": "2026-11-14",
+    "notes": {
+      "tr": [
+        "CO₂e ve kontrol periyodu gaz yükünden otomatik hesaplanıyor",
+        "Kontrol takvimi ile yeni genel bakış"
+      ],
+      "en": [
+        "CO₂e and check interval calculated from the gas charge",
+        "New overview with the check schedule"
+      ]
+    }
+  }
+]
