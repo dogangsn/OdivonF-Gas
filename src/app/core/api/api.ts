@@ -1,3 +1,4 @@
+import { requestActivityInterceptor } from './activity';
 import {
   HttpErrorResponse,
   HttpInterceptorFn,
@@ -39,7 +40,7 @@ export const clientVersionInterceptor: HttpInterceptorFn = (req, next) => {
 };
 export function provideOdivonApi(): EnvironmentProviders {
   return makeEnvironmentProviders([
-    provideHttpClient(withInterceptors([clientVersionInterceptor])),
+    provideHttpClient(withInterceptors([clientVersionInterceptor, requestActivityInterceptor])),
   ]);
 }
 @Injectable({ providedIn: 'root' })

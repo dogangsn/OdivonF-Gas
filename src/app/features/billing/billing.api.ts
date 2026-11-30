@@ -55,6 +55,15 @@ export interface BuyerDraft {
   city: string;
   country: string;
 }
+export interface PaymentSessionState {
+  readonly status: string;
+  readonly amountKurus: number;
+  readonly currency: string;
+  readonly provider?: string;
+  readonly mode?: 'sandbox' | 'live';
+  readonly planId?: string | null;
+  readonly billingCycle?: 'monthly' | 'yearly' | null;
+}
 @Injectable({ providedIn: 'root' })
 export class BillingApi {
   private readonly http = inject(HttpClient);
@@ -99,7 +108,7 @@ export class BillingApi {
   }
   session(id: string) {
     return this.request(
-      this.http.get<Envelope<{ status: string; amountKurus: number; currency: string }>>(
+      this.http.get<Envelope<PaymentSessionState>>(
         `${this.base}/payments/sessions/${encodeURIComponent(id)}`,
       ),
     );

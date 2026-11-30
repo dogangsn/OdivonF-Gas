@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import Swal from 'sweetalert2';
+import { DialogService } from './dialog';
 import { SlideOver } from './slide-over';
 
 @Component({
@@ -43,7 +43,7 @@ describe('SlideOver', () => {
     fixture.componentInstance.open.set(true);
     fixture.componentInstance.dirty.set(true);
     fixture.detectChanges();
-    vi.spyOn(Swal, 'fire').mockResolvedValue({ isConfirmed: false } as never);
+    vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(false);
     const close = fixture.nativeElement.querySelector('[aria-label="Kapat"]') as HTMLButtonElement;
     close.click();
     await fixture.whenStable();

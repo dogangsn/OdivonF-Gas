@@ -1,9 +1,10 @@
-import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PageHeader } from '../../shared/ui/page-header';
+import { AppDatePipe } from '../../shared/ui/app-date.pipe';
+import { SkeletonTable } from '../../shared/ui/skeleton';
 interface Audit {
   id: string;
   event: string;
@@ -15,7 +16,7 @@ interface Audit {
 }
 @Component({
   selector: 'app-activity-page',
-  imports: [PageHeader, DatePipe],
+  imports: [PageHeader, AppDatePipe, SkeletonTable],
   template: `<div class="space-y-6">
     <app-page-header
       icon="history"
@@ -25,11 +26,7 @@ interface Audit {
     />
     <section class="odv-card overflow-hidden">
       @if (loading()) {
-        <div class="grid min-h-64 place-items-center">
-          <span class="material-symbols-rounded animate-spin text-4xl text-indigo-600"
-            >progress_activity</span
-          >
-        </div>
+        <app-skeleton-table [rows]="6" [columns]="3" label="Aktiviteler yükleniyor…" />
       } @else if (error()) {
         <div role="alert" class="p-10 text-center text-sm text-rose-600">{{ error() }}</div>
       } @else {
@@ -51,7 +48,7 @@ interface Audit {
               </div>
               <div class="text-start sm:text-end">
                 <time class="block text-xs font-bold">{{
-                  item.createdAt | date: 'dd.MM.yyyy HH:mm'
+                  item.createdAt | appDate: { withTime: true }
                 }}</time
                 ><span class="text-[11px] text-slate-400">Kullanıcı: {{ item.actorId }}</span>
               </div>

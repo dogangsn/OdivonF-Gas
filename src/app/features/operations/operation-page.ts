@@ -1,8 +1,11 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormField, form, minLength, required, submit } from '@angular/forms/signals';
 import { ActivatedRoute } from '@angular/router';
-import Swal from 'sweetalert2';
+import { DialogService } from '../../shared/ui/dialog';
+import { SkeletonTable } from '../../shared/ui/skeleton';
+import { AppDatePipe } from '../../shared/ui/app-date.pipe';
+import { isPast, todayIso } from '../../shared/date';
 import { PageHeader } from '../../shared/ui/page-header';
 import { SlideOver } from '../../shared/ui/slide-over';
 import {
@@ -75,7 +78,7 @@ const CONFIG: Record<
 };
 @Component({
   selector: 'app-operation-page',
-  imports: [PageHeader, SlideOver, FormField, DatePipe, DecimalPipe],
+  imports: [PageHeader, SlideOver, FormField, DecimalPipe, SkeletonTable, AppDatePipe],
   template: `
     <div class="space-y-6">
       <app-page-header
@@ -161,11 +164,7 @@ const CONFIG: Record<
           </select>
         </div>
         @if (loading()) {
-          <div class="grid min-h-64 place-items-center" role="status">
-            <span class="material-symbols-rounded animate-spin text-4xl text-indigo-600"
-              >progress_activity</span
-            >
-          </div>
+          <app-skeleton-table [rows]="6" [columns]="6" />
         } @else if (error()) {
           <div role="alert" class="p-12 text-center">
             <span class="material-symbols-rounded text-5xl text-rose-500">cloud_off</span>
@@ -213,11 +212,9 @@ const CONFIG: Record<
                       </span>
                     </td>
                     <td class="odv-td">
-                      <span>{{
-                        row.occurredAt ? (row.occurredAt | date: 'dd.MM.yyyy') : 'Planlanmadı'
-                      }}</span
+                      <span>{{ row.occurredAt | appDate: { empty: 'Planlanmadı' } }}</span
                       ><span class="block text-xs" [class.text-rose-600]="isOverdue(row)">{{
-                        row.dueAt ? 'Vade: ' + (row.dueAt | date: 'dd.MM.yyyy') : 'Vade yok'
+                        row.dueAt ? 'Vade: ' + (row.dueAt | appDate) : 'Vade yok'
                       }}</span>
                     </td>
                     <td class="odv-td">
@@ -287,6 +284,7 @@ const CONFIG: Record<
       [open]="drawerOpen()"
       [wide]="true"
       [dirty]="operationForm().dirty()"
+      [model]="model()"
       [submitting]="saving()"
       [title]="selected() ? 'Kaydı düzenle' : config.create"
       [description]="config.description"
@@ -503,6 +501,7 @@ export class OperationPage {
     minLength(p.title, 2);
   });
   private readonly api = inject(FgasOperationsApi);
+  private readonly dialogs = inject(DialogService);
   private readonly equipmentApi = inject(FgasEquipmentApi);
   readonly equipment = signal<FgasEquipment[]>([]);
   readonly equipmentById = computed(
@@ -541,7 +540,7 @@ export class OperationPage {
         ...draft,
         title: `${item.name} periyodik sızıntı kontrolü`,
         equipmentId: item.id,
-        occurredAt: new Date().toISOString().slice(0, 10),
+        occurredAt: todayIso(),
         status: 'completed',
       }));
     }
@@ -576,7 +575,8 @@ export class OperationPage {
   }
   openCreate() {
     this.selected.set(null);
-    this.model.set({ ...EMPTY });
+    // New records start on today's date; the user changes it only when it differs.
+    this.model.set({ ...EMPTY, occurredAt: this.kind === 'technician' ? '' : todayIso() });
     this.lastEquipmentId = '';
     this.operationForm().reset();
     this.drawerOpen.set(true);
@@ -623,6 +623,7 @@ export class OperationPage {
         if (current) await this.api.update(this.kind, current, this.model());
         else await this.api.create(this.kind, this.model());
         this.close();
+        this.dialogs.toast(current ? 'Kayıt güncellendi.' : 'Kayıt oluşturuldu.');
         await this.load();
       } catch (e) {
         this.saveError.set(e instanceof Error ? e.message : 'Kayıt tamamlanamadı.');
@@ -632,35 +633,30 @@ export class OperationPage {
     });
   }
   async toggleArchive(row: FgasOperation) {
-    const result = await Swal.fire({
-      title: this.archived() ? 'Kayıt geri yüklensin mi?' : 'Kayıt arşivlensin mi?',
-      text: 'Denetim izi ve sürüm geçmişi korunacaktır.',
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: this.archived() ? 'Geri yükle' : 'Arşivle',
-      cancelButtonText: 'Vazgeç',
-      customClass: { confirmButton: 'odv-btn-primary', cancelButton: 'odv-btn-ghost' },
-      buttonsStyling: false,
+    const restoring = this.archived();
+    const confirmed = await this.dialogs.confirm({
+      title: restoring ? 'Kayıt geri yüklensin mi?' : 'Kayıt arşivlensin mi?',
+      text: `“${row.title}” ${restoring ? 'yeniden aktif listeye alınır' : 'arşive taşınır'}. Denetim izi ve sürüm geçmişi korunur.`,
+      tone: restoring ? 'primary' : 'warning',
+      icon: restoring ? 'unarchive' : 'inventory_2',
+      confirmText: restoring ? 'Geri yükle' : 'Arşivle',
     });
-    if (!result.isConfirmed) return;
+    if (!confirmed) return;
     try {
-      if (this.archived()) await this.api.restore(this.kind, row.id);
+      if (restoring) await this.api.restore(this.kind, row.id);
       else await this.api.archive(this.kind, row.id);
+      this.dialogs.toast(restoring ? 'Kayıt geri yüklendi.' : 'Kayıt arşive taşındı.');
       await this.load();
     } catch (e) {
-      await Swal.fire(
-        'İşlem tamamlanamadı',
-        e instanceof Error ? e.message : 'Tekrar deneyin.',
-        'error',
-      );
+      await this.dialogs.alert({
+        title: 'İşlem tamamlanamadı',
+        text: e instanceof Error ? e.message : 'Tekrar deneyin.',
+        tone: 'danger',
+      });
     }
   }
   isOverdue(row: FgasOperation) {
-    return Boolean(
-      row.dueAt &&
-      row.dueAt.slice(0, 10) < new Date().toISOString().slice(0, 10) &&
-      row.status !== 'completed',
-    );
+    return Boolean(isPast(row.dueAt) && row.status !== 'completed');
   }
   statusLabel(status: OperationStatus) {
     return {
@@ -687,15 +683,15 @@ export class OperationPage {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `odivon-fgas-denetim-paketi-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.download = `odivon-fgas-denetim-paketi-${todayIso()}.json`;
       anchor.click();
       URL.revokeObjectURL(url);
     } catch (error) {
-      await Swal.fire(
-        'Rapor oluşturulamadı',
-        error instanceof Error ? error.message : 'Tekrar deneyin.',
-        'error',
-      );
+      await this.dialogs.alert({
+        title: 'Rapor oluşturulamadı',
+        text: error instanceof Error ? error.message : 'Tekrar deneyin.',
+        tone: 'danger',
+      });
     }
   }
 }

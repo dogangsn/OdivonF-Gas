@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormField, form, minLength, required, submit } from '@angular/forms/signals';
-import Swal from 'sweetalert2';
+import { DialogService } from '../../shared/ui/dialog';
+import { SkeletonTable } from '../../shared/ui/skeleton';
 import { AuthStore } from '../../core/auth/auth-store';
 import { PageHeader } from '../../shared/ui/page-header';
 import { SlideOver } from '../../shared/ui/slide-over';
 import { RoleOption, SettingsApi, TenantUser } from './settings.api';
 @Component({
   selector: 'app-settings-page',
-  imports: [PageHeader, SlideOver, FormField],
+  imports: [PageHeader, SlideOver, FormField, SkeletonTable],
   template: `<div class="space-y-6">
       <app-page-header
         icon="settings"
@@ -72,11 +73,7 @@ import { RoleOption, SettingsApi, TenantUser } from './settings.api';
           </p>
         </div>
         @if (loading()) {
-          <div class="grid min-h-52 place-items-center">
-            <span class="material-symbols-rounded animate-spin text-4xl text-indigo-600"
-              >progress_activity</span
-            >
-          </div>
+          <app-skeleton-table [rows]="3" [columns]="5" label="Ekip yükleniyor…" />
         } @else if (error()) {
           <div class="p-8 text-center text-sm text-rose-600">{{ error() }}</div>
         } @else {
@@ -145,6 +142,7 @@ import { RoleOption, SettingsApi, TenantUser } from './settings.api';
     <app-slide-over
       [open]="drawerOpen()"
       [dirty]="userForm().dirty()"
+      [model]="user()"
       [submitting]="saving()"
       title="Ekip üyesi ekle"
       description="Yeni kullanıcıya ilk giriş parolası ve görev rolü atayın."
@@ -189,6 +187,7 @@ import { RoleOption, SettingsApi, TenantUser } from './settings.api';
 })
 export class SettingsPage {
   readonly auth = inject(AuthStore);
+  private readonly dialogs = inject(DialogService);
   readonly users = signal<TenantUser[]>([]);
   readonly roles = signal<RoleOption[]>([]);
   readonly loading = signal(true);
@@ -262,24 +261,37 @@ export class SettingsPage {
       try {
         await this.api.updateMe(this.profile());
         await this.auth.refreshProfile();
-        await Swal.fire('Kaydedildi', 'Profil bilgileriniz güncellendi.', 'success');
+        this.dialogs.toast('Profil bilgileriniz güncellendi.');
+      } catch (e) {
+        await this.dialogs.alert({
+          title: 'Profil kaydedilemedi',
+          text: e instanceof Error ? e.message : 'Tekrar deneyin.',
+          tone: 'danger',
+        });
       } finally {
         this.profileSaving.set(false);
       }
     });
   }
   async deactivate(user: TenantUser) {
-    const result = await Swal.fire({
+    const confirmed = await this.dialogs.confirm({
       title: 'Kullanıcı erişimi kapatılsın mı?',
-      text: `${user.displayName} artık tenant verilerine erişemeyecek.`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Erişimi kapat',
-      cancelButtonText: 'Vazgeç',
+      text: `${user.displayName} artık şirket verilerine erişemeyecek.`,
+      tone: 'danger',
+      icon: 'person_off',
+      confirmText: 'Erişimi kapat',
     });
-    if (result.isConfirmed) {
+    if (!confirmed) return;
+    try {
       await this.api.deactivate(user.uid);
+      this.dialogs.toast(`${user.displayName} için erişim kapatıldı.`);
       await this.load();
+    } catch (e) {
+      await this.dialogs.alert({
+        title: 'İşlem tamamlanamadı',
+        text: e instanceof Error ? e.message : 'Tekrar deneyin.',
+        tone: 'danger',
+      });
     }
   }
 }

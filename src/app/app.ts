@@ -3,12 +3,26 @@ import { RouterOutlet } from '@angular/router';
 import { VersionStore } from './core/version/version-store';
 import { I18nStore, TranslatePipe } from './core/i18n/i18n';
 import { SeoService } from './core/seo/seo';
+import { RequestActivity } from './core/api/activity';
+import { DialogHost } from './shared/ui/dialog';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, TranslatePipe],
+  imports: [RouterOutlet, TranslatePipe, DialogHost],
   template: `
+    @if (activity.busy()) {
+      <div
+        class="pointer-events-none fixed inset-x-0 top-0 z-[95] h-[3px] overflow-hidden bg-indigo-500/10"
+        role="progressbar"
+        aria-label="Yükleniyor"
+      >
+        <div
+          class="odv-progress-bar h-full w-full bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-400"
+        ></div>
+      </div>
+    }
     <router-outlet />
+    <app-dialog-host />
     @if (version.updateRequired()) {
       <div
         class="fixed inset-0 z-[90] grid place-items-center bg-slate-950/70 p-4"
@@ -30,6 +44,7 @@ import { SeoService } from './core/seo/seo';
 })
 export class App {
   readonly version = inject(VersionStore);
+  readonly activity = inject(RequestActivity);
   constructor() {
     inject(I18nStore);
     inject(SeoService).start();

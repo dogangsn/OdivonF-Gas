@@ -42,10 +42,10 @@ const DAY = 24 * 60 * 60 * 1000;
 
     @if (loading()) {
       <div class="space-y-5" role="status" aria-label="Takvim yükleniyor">
-        <div class="h-24 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800"></div>
+        <div class="h-24 odv-skeleton !rounded-2xl"></div>
         <div class="grid gap-5 lg:grid-cols-[1fr_22rem]">
-          <div class="h-96 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800"></div>
-          <div class="h-96 animate-pulse rounded-2xl bg-slate-200/70 dark:bg-slate-800"></div>
+          <div class="h-96 odv-skeleton !rounded-2xl"></div>
+          <div class="h-96 odv-skeleton !rounded-2xl"></div>
         </div>
       </div>
     } @else if (error()) {

@@ -9,7 +9,10 @@ import {
   submit,
   validate,
 } from '@angular/forms/signals';
-import Swal from 'sweetalert2';
+import { DialogService } from '../../shared/ui/dialog';
+import { SkeletonTable } from '../../shared/ui/skeleton';
+import { AppDatePipe } from '../../shared/ui/app-date.pipe';
+import { isPast, todayIso } from '../../shared/date';
 import { PageHeader } from '../../shared/ui/page-header';
 import { SlideOver } from '../../shared/ui/slide-over';
 import {
@@ -52,7 +55,7 @@ const EMPTY_DRAFT: EquipmentDraft = {
 
 @Component({
   selector: 'app-equipment-page',
-  imports: [PageHeader, SlideOver, FormField, DecimalPipe],
+  imports: [PageHeader, SlideOver, FormField, DecimalPipe, SkeletonTable],
   template: `
     <div class="space-y-6">
       <app-page-header
@@ -167,14 +170,7 @@ const EMPTY_DRAFT: EquipmentDraft = {
         </div>
 
         @if (loading()) {
-          <div class="grid min-h-64 place-items-center" role="status">
-            <div class="text-center">
-              <span class="material-symbols-rounded animate-spin text-4xl text-indigo-600"
-                >progress_activity</span
-              >
-              <p class="text-sm font-semibold text-slate-500">Ekipmanlar MainAPI’den yükleniyor…</p>
-            </div>
-          </div>
+          <app-skeleton-table [rows]="6" [columns]="7" label="Ekipmanlar yükleniyor…" />
         } @else if (error()) {
           <div class="mx-auto max-w-xl p-10 text-center" role="alert">
             <span class="material-symbols-rounded text-5xl text-rose-500">cloud_off</span>
@@ -299,6 +295,7 @@ const EMPTY_DRAFT: EquipmentDraft = {
       [open]="drawerOpen()"
       [wide]="true"
       [dirty]="equipmentForm().dirty()"
+      [model]="draft()"
       [submitting]="saving()"
       [title]="selected() ? 'Ekipmanı düzenle' : 'Yeni F-Gas ekipmanı'"
       description="Teknik kimlik, gaz yükü ve sızıntı kontrol planı"
@@ -499,6 +496,8 @@ const EMPTY_DRAFT: EquipmentDraft = {
 })
 export class EquipmentPage {
   private readonly api = inject(FgasEquipmentApi);
+  private readonly dialogs = inject(DialogService);
+  private readonly dates = new AppDatePipe();
   readonly equipment = signal<FgasEquipment[]>([]);
   readonly dashboard = signal<Awaited<ReturnType<FgasEquipmentApi['dashboard']>> | null>(null);
   readonly audit = signal<AuditEntry[]>([]);
@@ -594,7 +593,8 @@ export class EquipmentPage {
   openCreate(): void {
     this.selected.set(null);
     this.audit.set([]);
-    this.draft.set({ ...EMPTY_DRAFT });
+    // New equipment starts with today's installation date.
+    this.draft.set({ ...EMPTY_DRAFT, installationDate: todayIso() });
     this.lastSuggestion = this.suggestedNextDue();
     this.equipmentForm().reset();
     this.drawerOpen.set(true);
@@ -646,14 +646,8 @@ export class EquipmentPage {
         if (current) await this.api.update(current.id, current.version, this.payload());
         else await this.api.create(this.payload());
         this.closeDrawer();
+        this.dialogs.toast(current ? 'Ekipman güncellendi.' : 'Ekipman kaydedildi.');
         await this.reload();
-        await Swal.fire({
-          title: 'Kayıt tamamlandı',
-          text: 'Ekipman ve denetim izi MainAPI üzerinde güncellendi.',
-          icon: 'success',
-          confirmButtonText: 'Tamam',
-          customClass: { popup: 'odv-swal-popup', confirmButton: 'odv-swal-confirm' },
-        });
       } catch (error) {
         this.saveError.set(this.message(error));
       } finally {
@@ -662,33 +656,30 @@ export class EquipmentPage {
     });
   }
   async toggleArchive(row: FgasEquipment): Promise<void> {
-    const result = await Swal.fire({
-      title: this.archived() ? 'Ekipman geri yüklensin mi?' : 'Ekipman arşivlensin mi?',
-      text: 'Kayıt silinmez; denetim izi korunur.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: this.archived() ? 'Geri yükle' : 'Arşivle',
-      cancelButtonText: 'Vazgeç',
-      customClass: {
-        popup: 'odv-swal-popup',
-        confirmButton: 'odv-swal-danger',
-        cancelButton: 'odv-swal-cancel',
-      },
+    const restoring = this.archived();
+    const confirmed = await this.dialogs.confirm({
+      title: restoring ? 'Ekipman geri yüklensin mi?' : 'Ekipman arşivlensin mi?',
+      text: `“${row.name}” ${restoring ? 'yeniden aktif listeye alınır' : 'arşive taşınır'}. Kayıt silinmez; denetim izi korunur.`,
+      tone: restoring ? 'primary' : 'warning',
+      icon: restoring ? 'unarchive' : 'inventory_2',
+      confirmText: restoring ? 'Geri yükle' : 'Arşivle',
     });
-    if (!result.isConfirmed) return;
+    if (!confirmed) return;
     try {
-      if (this.archived()) await this.api.restore(row.id);
+      if (restoring) await this.api.restore(row.id);
       else await this.api.archive(row.id);
+      this.dialogs.toast(restoring ? 'Ekipman geri yüklendi.' : 'Ekipman arşive taşındı.');
       await this.reload();
     } catch (error) {
-      await Swal.fire('İşlem tamamlanamadı', this.message(error), 'error');
+      await this.dialogs.alert({
+        title: 'İşlem tamamlanamadı',
+        text: this.message(error),
+        tone: 'danger',
+      });
     }
   }
   isOverdue(row: FgasEquipment): boolean {
-    return Boolean(
-      row.nextLeakCheckDueAt &&
-      row.nextLeakCheckDueAt.slice(0, 10) < new Date().toISOString().slice(0, 10),
-    );
+    return isPast(row.nextLeakCheckDueAt);
   }
   statusLabel(status: FgasEquipment['status']): string {
     return {
@@ -705,12 +696,10 @@ export class EquipmentPage {
         : 'odv-badge-neutral';
   }
   formatDate(value: string): string {
-    return new Intl.DateTimeFormat('tr-TR', { dateStyle: 'medium' }).format(new Date(value));
+    return this.dates.transform(value);
   }
   formatDateTime(value: string): string {
-    return new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeStyle: 'short' }).format(
-      new Date(value),
-    );
+    return this.dates.transform(value, { withTime: true });
   }
   auditLabel(entry: AuditEntry): string {
     return (
