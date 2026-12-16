@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth-store';
 import { I18nStore, TranslatePipe } from '../../core/i18n/i18n';
 import { AuthShell } from './auth-shell';
+import { pendingPartner, setPartnerCodeFromForm } from '../../core/partner/partner-code';
 
 /** Firebase Auth's own floor; there are no other password rules. */
 export const MIN_PASSWORD_LENGTH = 6;
@@ -132,6 +133,30 @@ export const MIN_PASSWORD_LENGTH = 6;
           }
         </label>
         @if (isRegister) {
+          <label class="block"
+            ><span class="mb-1.5 block text-xs font-bold text-slate-700 dark:text-slate-300"
+              >{{ 'auth.partnerCode' | t }}
+              <span class="font-normal text-slate-400">{{ 'auth.optional' | t }}</span></span
+            >
+            <span class="relative block">
+              <span
+                class="pointer-events-none material-symbols-rounded absolute start-3.5 top-1/2 -translate-y-1/2 !text-[20px] text-slate-400"
+                aria-hidden="true"
+                >handshake</span
+              ><input
+                class="odv-input h-12 ps-11 uppercase"
+                name="partnerCode"
+                autocomplete="off"
+                maxlength="16"
+                placeholder="PK7M2QXA"
+                aria-describedby="partner-code-hint"
+                [value]="partnerCode()"
+                (change)="setPartnerCode($any($event.target).value)"
+            /></span>
+            <span id="partner-code-hint" class="mt-1 block text-xs text-slate-400">{{
+              'auth.partnerCodeHint' | t
+            }}</span>
+          </label>
           <label
             class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300"
           >
@@ -217,6 +242,11 @@ export class AuthPage {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly consent = signal(false);
+  /** Satış ortağı kodu: odivon.com bağlantısından gelir ya da burada yazılır (isteğe bağlı). */
+  readonly partnerCode = signal(pendingPartner()?.code ?? '');
+  setPartnerCode(value: string): void {
+    this.partnerCode.set(setPartnerCodeFromForm(value));
+  }
   readonly model = signal({ name: '', company: '', email: '', password: '' });
   readonly authForm = form(this.model, (p) => {
     if (this.isRegister) required(p.name);

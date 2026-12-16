@@ -2,6 +2,9 @@ import { VersionStore } from '../core/version/version-store';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthStore } from '../core/auth/auth-store';
+import { PartnerClaim } from '../core/partner/partner-claim';
+import { partnerClaimNotice } from '../core/partner/partner-code';
+import { DialogService } from '../shared/ui/dialog';
 import { I18nStore, SupportedLang, TranslatePipe } from '../core/i18n/i18n';
 import { PRODUCT_NAVIGATION } from '../domain/domain-navigation';
 import { PRODUCT } from '../domain/product-manifest';
@@ -290,9 +293,17 @@ export class AppShell {
     },
   ]);
   private readonly router = inject(Router);
+  private readonly dialogs = inject(DialogService);
   constructor() {
     document.documentElement.classList.toggle('dark', this.dark());
     this.i18n.setLanguage(this.i18n.currentLang());
+    // Yeni işletmenin ilk girişi: kayıtta ya da bağlantıyla gelen satış ortağı kodunu MainAPI'ye bildir.
+    void inject(PartnerClaim)
+      .run()
+      .then((result) => {
+        const notice = partnerClaimNotice(result, this.i18n.currentLang());
+        if (notice) this.dialogs.toast(notice.text, result.status === 'claimed' ? 'success' : 'warning');
+      });
   }
   setLanguage(value: string): void {
     this.i18n.setLanguage(value as SupportedLang);
