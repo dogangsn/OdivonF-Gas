@@ -9,6 +9,7 @@ import { EnvironmentProviders, Injectable, inject, makeEnvironmentProviders } fr
 import { Router } from '@angular/router';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { isBillingPath } from '../auth/auth.guard';
 import { FirebaseIdentity } from '../auth/firebase-identity';
 import { BUILD_INFO } from '../version/build-info';
 import { VersionStore } from '../version/version-store';
@@ -31,7 +32,13 @@ export const clientVersionInterceptor: HttpInterceptorFn = (req, next) => {
     ),
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 426) versions.requireUpdate();
-      if (error instanceof HttpErrorResponse && error.status === 402) {
+      // Billing pages must stay open for an expired tenant: a 402 there (e.g. entitlements) is not a reason to leave.
+      if (
+        error instanceof HttpErrorResponse &&
+        error.status === 402 &&
+        !isBillingPath(router.url) &&
+        !isBillingPath(router.currentNavigation()?.extractedUrl.toString() ?? '')
+      ) {
         void router.navigateByUrl('/subscription-required');
       }
       return throwError(() => error);

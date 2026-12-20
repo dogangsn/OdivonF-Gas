@@ -1,6 +1,6 @@
 {
   "name": "odivon-f-gas",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "scripts": {
     "ng": "ng",
     "prestart": "node scripts/write-version.mjs",

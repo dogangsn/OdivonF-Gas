@@ -839,7 +839,8 @@ export class BillingPage {
         this.api.plans(),
         this.api.status(),
         this.api.history(),
-        this.api.entitlements(),
+        // Product data (and so entitlements) answer 402 once access ends; plans must still load.
+        this.api.entitlements().catch(() => null),
       ]);
       this.plans.set(plans);
       this.status.set(status);
